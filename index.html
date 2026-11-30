@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposal Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --brand: #5e2ca5; --brand-dark: #3e1a73; --brand-soft: #f3edfb; --accent: #2f9fd8;
+    --ink: #1b1530; --muted: #5d5970; --line: #e3e0ea; --bg: #f6f5f9; --card: #ffffff;
+    --ok-bg: #e8f6ee; --ok-ink: #17643a; --warn-bg: #fff5dc; --warn-ink: #6f4b00;
+    --err-bg: #fdeceb; --err-ink: #a3221f; --radius: 16px;
+    --shadow: 0 1px 2px rgba(27,21,48,.06), 0 6px 20px rgba(27,21,48,.06);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+         color: var(--ink); background: var(--bg); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  html, body { height: 100%; }
+  /* ---- Layout: a window that always fills the page (or the Google Sites box) ---- */
+  .app { height: 100vh; height: 100dvh; min-height: 460px; padding: 16px; display: flex; }
+  .win { flex: 1; max-width: 1040px; margin: 0 auto; background: #fff; border: 1px solid var(--line); border-radius: 20px;
+         box-shadow: 0 1px 2px rgba(27,21,48,.06), 0 8px 28px rgba(27,21,48,.10); display: flex; overflow: hidden; min-width: 0; }
+  .side { width: 250px; flex: none; color: #fff; padding: 24px 22px; display: flex; flex-direction: column;
+          background: linear-gradient(170deg, var(--brand-dark), var(--brand) 65%, var(--accent) 140%); }
+  .sidetop { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #logo { height: 30px; width: auto; display: block; }
+  .brand { font-weight: 700; font-size: 16px; }
+  .side .ttl { font-weight: 700; font-size: 17px; margin: 28px 0 14px; }
+  .side .tag { opacity: .9; font-size: 14px; margin: 0; }
+  .vsteps { list-style: none; margin: 0; padding: 0; }
+  .vsteps li { display: flex; gap: 10px; align-items: center; padding: 9px 0; opacity: .7; font-weight: 500; font-size: 15px; }
+  .vsteps b { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); display: grid; place-items: center; font-size: 12px; flex: none; }
+  .vsteps li.on { opacity: 1; font-weight: 700; }
+  .vsteps li.on b { background: #fff; color: var(--brand); border-color: #fff; }
+  .vsteps li.done { opacity: .95; }
+  .vsteps li.done b { background: rgba(255,255,255,.25); }
+  .startover { margin-top: auto; align-self: flex-start; background: none; border: none; color: #fff; opacity: .9; text-decoration: underline;
+               font: inherit; font-size: 14px; cursor: pointer; padding: 0; }
+  .mini, #homeBtn2 { display: none; }
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  #app { flex: 1; min-height: 0; overflow-y: auto; padding: 26px 30px; -webkit-overflow-scrolling: touch; }
+  .bar { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 24px;
+         border-top: 1px solid var(--line); background: #fbfafd; }
+  .bar .nav { margin: 0; width: 100%; }
+  .home { padding-top: 4px; }
+  .home .lead { font-size: 16px; max-width: 560px; }
+  .panel { padding: 0 0 22px; margin-bottom: 22px; border-bottom: 1px solid var(--line); }
+  .panel:last-child, .panel.center { border-bottom: none; margin-bottom: 0; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 10px; font-weight: 800; letter-spacing: -.4px; }
+  h2 { font-size: 19px; margin: 0 0 4px; font-weight: 700; }
+  .sub { color: var(--muted); margin: 0 0 16px; font-size: 15px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .card { position: relative; text-align: left; background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 16px 40px 16px 16px;
+          cursor: pointer; font: inherit; color: inherit; transition: border-color .15s, box-shadow .15s, transform .1s; }
+  .card:hover { border-color: #b9a3dd; box-shadow: 0 4px 14px rgba(94,44,165,.12); }
+  .card:active { transform: translateY(1px); }
+  .card.sel { border-color: var(--brand); background: var(--brand-soft); }
+  .card::after { content: ''; position: absolute; right: 14px; top: 50%; width: 18px; height: 18px; margin-top: -9px;
+                 border-radius: 50%; border: 2px solid var(--line); background: #fff; }
+  .card.sel::after { border-color: var(--brand); background: var(--brand) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat; }
+  .card .t { font-weight: 600; display: block; }
+  .card .d { color: var(--muted); font-size: 14px; display: block; margin-top: 2px; }
+  .card[disabled] { opacity: .45; cursor: not-allowed; }
+  label.f { display: block; font-weight: 600; font-size: 14px; margin: 16px 0 6px; }
+  label.f .opt { font-weight: 400; color: var(--muted); }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 5px; }
+  input[type=text], input[type=email], input[type=tel], input[type=number], input[type=date], select {
+    width: 100%; padding: 12px 14px; font: inherit; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+  input:focus, select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .seg { display: flex; gap: 10px; flex-wrap: wrap; }
+  .seg button { flex: 1; min-width: 110px; padding: 11px; font: inherit; font-weight: 500; border: 2px solid var(--line); border-radius: 999px; background: #fff; cursor: pointer; color: var(--ink); }
+  .seg button:hover { border-color: #b9a3dd; }
+  .seg button.sel { border-color: var(--brand); background: var(--brand); color: #fff; font-weight: 600; }
+  .note { border-radius: 12px; padding: 14px 16px; margin-top: 16px; font-size: 15px; }
+  .note.ok { background: var(--ok-bg); color: var(--ok-ink); }
+  .note.warn { background: var(--warn-bg); color: var(--warn-ink); }
+  .note.err { background: var(--err-bg); color: var(--err-ink); }
+  .note ul { margin: 6px 0 0; padding-left: 20px; }
+  .attest { display: flex; gap: 12px; align-items: flex-start; margin-top: 12px; color: var(--ink); cursor: pointer; }
+  .attest input { margin-top: 3px; width: 20px; height: 20px; flex: none; accent-color: var(--brand); }
+  .nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; }
+  .btn { padding: 13px 28px; font: inherit; font-weight: 600; border-radius: 999px; cursor: pointer; border: 2px solid var(--brand); transition: background .15s, box-shadow .15s; }
+  .btn.primary { background: var(--brand); color: #fff; box-shadow: 0 4px 14px rgba(94,44,165,.25); }
+  .btn.primary:hover { background: var(--brand-dark); border-color: var(--brand-dark); }
+  .btn.ghost { background: #fff; color: var(--brand); }
+  .btn.ghost:hover { background: var(--brand-soft); }
+  .btn[disabled] { opacity: .4; cursor: not-allowed; box-shadow: none; }
+  .btn.small { padding: 8px 18px; font-size: 14px; }
+  .linkbtn { background: none; border: none; color: var(--brand); text-decoration: underline; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; padding: 0; }
+  table.sum { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table.sum td { padding: 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.sum tr:last-child td { border-bottom: none; }
+  table.sum td:first-child { color: var(--muted); width: 42%; padding-right: 12px; }
+  table.sum td.r { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--brand); }
+  .head-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .how { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+  .how div { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px; font-size: 14px; color: var(--muted); box-shadow: var(--shadow); }
+  .how b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); margin-bottom: 8px; font-size: 13px; }
+  .center { text-align: center; }
+  .spinner { width: 46px; height: 46px; border: 4px solid var(--brand-soft); border-top-color: var(--brand); border-radius: 50%;
+             margin: 12px auto 18px; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .big-ok { width: 64px; height: 64px; border-radius: 50%; background: var(--ok-bg); color: var(--ok-ink); display: grid; place-items: center;
+            font-size: 32px; font-weight: 800; margin: 4px auto 14px; }
+  .pid { font-size: 20px; font-weight: 800; letter-spacing: .5px; color: var(--brand); }
+  .pdfbox { background: var(--brand-soft); border-radius: 14px; padding: 18px 20px; margin: 18px auto 20px; max-width: 480px; }
+  .pdfbox .t { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+  .pdfbox .sub { margin-bottom: 14px; }
+  .pdfbtns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  a.btn { text-decoration: none; display: inline-block; }
+  .sharebox { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-top: 14px; text-align: left; }
+  .sharebox .opts { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .copyrow { display: flex; gap: 8px; }
+  .msgprev { background: var(--bg); border: 1px dashed var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.5;
+             color: var(--ink); margin: 6px 0 10px; max-height: 220px; overflow: auto; }
+  .msgprev a { color: var(--brand); font-weight: 700; }
+  .sharebox .lbl { font-weight: 700; font-size: 14px; margin-bottom: 2px; }
+  .sharebox .sep { border-top: 1px solid var(--line); margin: 14px 0 12px; }
+  .copied { display: block; color: var(--ok-ink); font-weight: 600; font-size: 13px; margin-top: 6px; }
+  .copyrow input { flex: 1; min-width: 0; padding: 9px 12px; font-size: 13px; }
+  .mailcopy { margin: 4px auto 18px; max-width: 480px; font-size: 14px; color: var(--muted); }
+  .mailcopy .ok { color: var(--ok-ink); font-weight: 600; }
+  .mailcopy .bad { color: var(--err-ink); font-weight: 600; }
+  .emailcheck { display: flex; gap: 10px; align-items: flex-start; }
+  .emailcheck .ic { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--warn-ink); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; margin-top: 1px; }
+  .emailcheck b { word-break: break-all; }
+  @media (max-width: 900px) {
+    .side { width: 210px; padding: 20px 18px; }
+    .how { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 640px) {
+    .app { padding: 8px; min-height: 420px; }
+    .win { flex-direction: column; border-radius: 16px; }
+    .side { width: auto; padding: 10px 14px; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+    .sidetop { flex: 1; }
+    #sidebody, #homeBtn { display: none; }
+    .mini { display: block; font-size: 13px; font-weight: 600; text-align: right; }
+    #homeBtn2 { display: inline; font-size: 12px; margin: 2px 0 0; }
+    .sideright { display: flex; flex-direction: column; align-items: flex-end; }
+    #logo { height: 24px; }
+    #app { padding: 18px 18px; }
+    .bar { padding: 10px 14px; }
+    .bar .btn { padding: 11px 22px; }
+    .row2 { grid-template-columns: 1fr; }
+    h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="app"><div class="win">
+  <aside class="side">
+    <div class="sidetop">
+      <img id="logo" alt="LegalShield Business Solutions" style="display:none"><div class="brand" id="brand"></div>
+      <div class="sideright"><div class="mini" id="mini"></div><button class="startover" id="homeBtn2" type="button" style="display:none">Start over</button></div>
+    </div>
+    <div id="sidebody"></div>
+    <button class="startover" id="homeBtn" type="button" style="display:none">Start over</button>
+  </aside>
+  <section class="main">
+    <div id="app"><div class="panel center"><div class="spinner"></div>Loading…</div></div>
+    <div class="bar" id="bar" style="display:none"></div>
+  </section>
+</div></div>
+
+<script>
+// Used only when this page is hosted outside Google (GitHub Pages). Paste your web app link ending in /exec.
+var API_URL = 'https://script.google.com/macros/s/AKfycbxUUx6yNkA6at2JDe0NjefS6oMvK4dpqrBNU7apyEQAgFqngUpixBlYmUQHHFrCVYjv/exec';
+
+var D = null;          // data from the server (plans, tiers, brokers, lists)
+var S = blankState();  // what the Associate has entered
+var STEP_NAMES = ['Proposal', 'Company', 'Your Info', 'Review'];
+var ASSOC_FIELDS = ['agreementNumber', 'associateEmail', 'associateName', 'associatePhone',
+                    'associateUrl', 'gemLevel', 'associateState'];
+
+function blankState() {
+  return { step: 0, format: '', plan: '', typeId: '', companyName: '', companyState: '', employeeCount: '',
+           approvalAttested: false, hasBroker: null, brokerType: '', brokerName: '',
+           agreementNumber: '', associateEmail: '', associateName: '', associatePhone: '', associateUrl: '',
+           gemLevel: '', associateState: '', proposalDate: '' };
+}
+
+/* ---------- tiny DOM helper ---------- */
+function h(tag, props, kids) {
+  var el = document.createElement(tag);
+  props = props || {};
+  Object.keys(props).forEach(function (k) {
+    var v = props[k];
+    if (v === undefined || v === null || v === false) return;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.indexOf('on') === 0) el.addEventListener(k.slice(2), v);
+    else if (k === 'value' || k === 'checked') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  });
+  (kids || []).forEach(function (c) {
+    if (c === null || c === undefined || c === false) return;
+    el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  });
+  return el;
+}
+function $(id) { return document.getElementById(id); }
+function app(nodes) {
+  var a = $('app'), bar = $('bar');
+  a.innerHTML = ''; bar.innerHTML = '';
+  nodes.forEach(function (n) {
+    if (!n) return;
+    if (n.classList && n.classList.contains('nav')) bar.appendChild(n); else a.appendChild(n);   // Back / Next go in the bottom bar
+  });
+  bar.style.display = bar.children.length ? '' : 'none';
+  a.scrollTop = 0;
+  drawSide();
+}
+function showStartOver(show) { $('homeBtn').style.display = show ? '' : 'none'; $('homeBtn2').style.display = show ? '' : 'none'; }
+
+/* ---------- side panel (desktop) / top strip (phone) ---------- */
+function drawSide() {
+  var side = $('sidebody'); if (!side) return;
+  side.innerHTML = '';
+  side.appendChild(h('div', { class: 'ttl', text: S.step === 0 ? 'Four quick steps' : S.step > 4 ? 'Your proposal' : 'New proposal' }));
+  side.appendChild(h('ul', { class: 'vsteps' }, STEP_NAMES.map(function (n, i) {
+    var cls = i + 1 === S.step ? 'on' : (i + 1 < S.step ? 'done' : '');
+    return h('li', { class: cls }, [h('b', { text: i + 1 < S.step ? '\u2713' : String(i + 1) }), h('span', { text: n })]);
+  })));
+  $('mini').textContent = S.step === 0 ? 'Proposal Generator' : S.step > 4 ? 'Your proposal' : 'Step ' + S.step + ' of 4 \u00b7 ' + STEP_NAMES[S.step - 1];
+}
+// Talks to the Apps Script: directly when hosted by Google, or over the web when hosted on GitHub.
+function call(fn, args, ok, fail) {
+  fail = fail || function (e) { alert('Connection problem: ' + (e && e.message ? e.message : e) + '\nPlease try again.'); };
+  if (window.google && google.script && google.script.run) {
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(fail);
+    r[fn].apply(r, args);
+    return;
+  }
+  fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args || [] }) })
+    .then(function (resp) { return resp.json(); })
+    .then(function (d) { if (d && d.error) throw new Error(d.error); ok(d ? d.result : null); })
+    .catch(fail);
+}
+
+/* ---------- helpers on the data ---------- */
+function typeById(id) { return D.types.filter(function (t) { return t.id === id; })[0]; }
+function plans() { var seen = {}, out = []; D.types.forEach(function (t) { if (!seen[t.plan]) { seen[t.plan] = 1; out.push(t.plan); } }); return out; }
+// A blank min or max means "no limit" (Google may send it as null, undefined or "").
+function limit(v) { return v === null || v === undefined || v === '' || isNaN(Number(v)) ? null : Number(v); }
+function findTier(group, n) {
+  return D.tiers.filter(function (t) {
+    var min = limit(t.min), max = limit(t.max);
+    return t.group === group && (min === null || n >= min) && (max === null || n <= max);
+  })[0] || null;
+}
+function minFor(group) {
+  var m = D.tiers.filter(function (t) { return t.group === group && limit(t.min) !== null; }).map(function (t) { return limit(t.min); });
+  return m.length ? Math.min.apply(null, m) : null;
+}
+function count() { var n = Number(S.employeeCount); return S.employeeCount !== '' && n >= 1 && Math.floor(n) === n ? n : null; }
+function currentTier() { var t = typeById(S.typeId), n = count(); return t && n ? findTier(t.group, n) : null; }
+function usDate(d) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? m[2] + '/' + m[3] + '/' + m[1] : d; }
+function emailOk(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e || ''); }
+
+/* ---------- remembered Associate info (this browser only) ---------- */
+function loadSaved() { try { var s = JSON.parse(localStorage.getItem('pg_associate') || '{}'); ASSOC_FIELDS.forEach(function (k) { if (s[k]) S[k] = s[k]; }); } catch (e) {} }
+function saveAssociate() { try { var s = {}; ASSOC_FIELDS.forEach(function (k) { s[k] = S[k]; }); localStorage.setItem('pg_associate', JSON.stringify(s)); } catch (e) {} }
+
+/* ---------- layout pieces ---------- */
+function stepper() { return null; }   // the steps now show in the side panel
+function nav(backFn, nextLabel, nextFn, nextOk, nextId) {
+  return h('div', { class: 'nav' }, [
+    backFn ? h('button', { class: 'btn ghost', type: 'button', text: 'Back', onclick: backFn }) : h('span'),
+    h('button', { class: 'btn primary', type: 'button', id: nextId || 'nextBtn', text: nextLabel, disabled: !nextOk, onclick: nextFn })
+  ]);
+}
+function field(label, input, optional, hint) {
+  return h('div', {}, [h('label', { class: 'f', for: input.id }, [label, optional ? h('span', { class: 'opt', text: ' (optional)' }) : null]), input,
+    hint ? h('div', { class: 'hint', text: hint }) : null]);
+}
+function textInput(key, type, extra) {
+  var p = { id: 'in_' + key, type: type || 'text', value: S[key] || '', oninput: function (e) { S[key] = e.target.value; refresh(); } };
+  Object.keys(extra || {}).forEach(function (k) { p[k] = extra[k]; });
+  return h('input', p);
+}
+function selectInput(key, options, placeholder, onchange) {
+  var sel = h('select', { id: 'in_' + key, onchange: function (e) { S[key] = e.target.value; if (onchange) onchange(); else refresh(); } },
+    [h('option', { value: '', text: placeholder || 'Choose…' })].concat(options.map(function (o) { return h('option', { value: o, text: o }); })));
+  sel.value = S[key] || '';
+  return sel;
+}
+var refresh = function () {};   // each step sets this to update its button/notes without redrawing inputs
+
+/* ---------- Landing ---------- */
+function showHome() {
+  S.step = 0; showStartOver(false);
+  var how = [['Choose', 'Pick Mini or Full and the plan'], ['Company', 'Enter the group details'],
+             ['Your info', 'Confirm your contact details'], ['Generate', 'Review and get your PDF']];
+  app([h('div', { class: 'home' }, [
+    h('h1', { text: 'Create a professional proposal in minutes' }),
+    h('p', { class: 'sub lead', text: 'Build a LegalShield and IDShield proposal with all pricing filled in automatically. Your PDF is ready in seconds to open, download and share.' }),
+    h('div', { style: 'margin:6px 0 8px' }, [h('button', { class: 'btn primary', type: 'button', text: 'Start a new proposal', onclick: function () { go(1); } })]),
+    h('div', { class: 'how' }, how.map(function (x, i) {
+      return h('div', {}, [h('b', { text: String(i + 1) }), h('strong', { style: 'display:block;color:var(--ink)', text: x[0] }), x[1]]);
+    }))
+  ])]);
+}
+
+/* ---------- Step 1: proposal ---------- */
+function showStep1() {
+  var planCards = plans().map(function (p) {
+    return h('button', { type: 'button', class: 'card' + (S.plan === p ? ' sel' : ''), onclick: function () {
+      if (S.plan !== p) { S.plan = p; S.typeId = ''; S.approvalAttested = false; } showStep1(); } },
+      [h('span', { class: 't', text: p })]);
+  });
+  var optionPanel = null;
+  if (S.plan) {
+    var opts = D.types.filter(function (t) { return t.plan === S.plan; });
+    optionPanel = h('div', { class: 'panel' }, [
+      h('h2', { text: 'Coverage' }), h('p', { class: 'sub', text: 'What should the proposal include?' }),
+      h('div', { class: 'cards' }, opts.map(function (t) {
+        var available = S.format === 'Mini' ? t.hasMini : S.format === 'Full' ? t.hasFull : true;
+        return h('button', { type: 'button', class: 'card' + (S.typeId === t.id ? ' sel' : ''), disabled: !available,
+          onclick: function () { S.typeId = t.id; showStep1(); } },
+          [h('span', { class: 't', text: t.option }), !available ? h('span', { class: 'd', text: 'Not available as ' + S.format }) : null]);
+      }))
+    ]);
+  }
+  var t = typeById(S.typeId);
+  var ready = S.format && t && (S.format === 'Mini' ? t.hasMini : t.hasFull);
+  app([stepper(),
+    h('div', { class: 'panel' }, [
+      h('h2', { text: 'Proposal format' }), h('p', { class: 'sub', text: 'Choose the length of the proposal.' }),
+      h('div', { class: 'cards' }, [['Mini', 'A condensed version'], ['Full', 'The complete, detailed version']].map(function (f) {
+        return h('button', { type: 'button', class: 'card' + (S.format === f[0] ? ' sel' : ''), onclick: function () { S.format = f[0]; showStep1(); } },
+          [h('span', { class: 't', text: f[0] + ' Proposal' }), h('span', { class: 'd', text: f[1] })]);
+      }))
+    ]),
+    h('div', { class: 'panel' }, [h('h2', { text: 'Plan' }), h('p', { class: 'sub', text: 'Which plan is this proposal for?' }), h('div', { class: 'cards' }, planCards)]),
+    optionPanel,
+    nav(function () { showHome(); }, 'Next', function () { go(2); }, ready)
+  ]);
+}
+
+/* ---------- Step 2: company ---------- */
+function showStep2() {
+  var t = typeById(S.typeId);
+  var brokerBox = h('div', { id: 'brokerBox' });
+  var eligBox = h('div', { id: 'eligBox' });
+  app([stepper(),
+    h('div', { class: 'panel' }, [
+      h('h2', { text: 'Company details' }),
+      h('p', { class: 'sub', text: t.plan + ' – ' + t.option + ' (' + S.format + ')' }),
+      field('Company Name', textInput('companyName', 'text', { autocomplete: 'organization' })),
+      h('div', { class: 'row2' }, [
+        field('Headquarters State', selectInput('companyState', D.states, 'Choose a state…')),
+        field('Number of Employees', textInput('employeeCount', 'number', { min: 1, step: 1, inputmode: 'numeric' }))
+      ]),
+      eligBox
+    ]),
+    h('div', { class: 'panel' }, [h('h2', { text: 'Broker' }), brokerBox]),
+    nav(function () { go(1); }, 'Next', function () { go(3); }, false)
+  ]);
+  drawBroker();
+  refresh = function () {
+    drawEligibility();
+    var tier = currentTier();
+    var brokerOk = S.hasBroker === false || (S.hasBroker === true && S.brokerType && S.brokerName);
+    $('nextBtn').disabled = !(S.companyName.trim() && S.companyState && tier && (!tier.approval || S.approvalAttested) && brokerOk);
+  };
+  refresh();
+}
+
+function drawEligibility() {
+  var box = $('eligBox'); if (!box) return;
+  box.innerHTML = '';
+  var t = typeById(S.typeId), n = count();
+  if (S.employeeCount === '') return;
+  if (!n) { box.appendChild(h('div', { class: 'note err', text: 'Please enter a whole number of employees.' })); return; }
+  var tier = findTier(t.group, n);
+  if (!tier) {
+    var min = minFor(t.group);
+    var others = plans().filter(function (p) {
+      return D.types.some(function (x) { return x.plan === p && findTier(x.group, n); });
+    });
+    box.appendChild(h('div', { class: 'note err' }, [
+      h('strong', { text: t.plan + ' is not available for ' + n + ' employees' + (min ? ' (minimum is ' + min + ').' : '.') }),
+      others.length ? h('div', { text: 'Plans available for this group size: ' + others.join(', ') + '.' }) : null,
+      h('div', { style: 'margin-top:8px' }, [h('button', { class: 'linkbtn', type: 'button', text: 'Change plan', onclick: function () { go(1); } })])
+    ]));
+    S.approvalAttested = false;
+    return;
+  }
+  if (!tier.approval) {
+    S.approvalAttested = false;
+    box.appendChild(h('div', { class: 'note ok', text: 'Employee range: ' + tier.label }));
+    return;
+  }
+  var cb = h('input', { type: 'checkbox', id: 'attest', checked: S.approvalAttested,
+    onchange: function (e) { S.approvalAttested = e.target.checked; refresh(); } });
+  box.appendChild(h('div', { class: 'note warn' }, [
+    h('strong', { text: 'Solutions Management approval required' }),
+    h('div', { text: 'Groups in the ' + tier.label + ' range need prior documented approval to use this plan.' }),
+    h('label', { class: 'attest', for: 'attest' }, [cb, h('span', { text: D.attestationText })])
+  ]));
+}
+
+function drawBroker() {
+  var box = $('brokerBox'); box.innerHTML = '';
+  box.appendChild(h('p', { class: 'sub', text: 'Does the group have a National or Regional Broker?' }));
+  box.appendChild(h('div', { class: 'seg' }, [['Yes', true], ['No', false]].map(function (o) {
+    return h('button', { type: 'button', class: S.hasBroker === o[1] ? 'sel' : '', text: o[0], onclick: function () {
+      S.hasBroker = o[1]; if (!o[1]) { S.brokerType = ''; S.brokerName = ''; } drawBroker(); refresh(); } });
+  })));
+  if (S.hasBroker !== true) return;
+  box.appendChild(h('label', { class: 'f', text: 'Broker type' }));
+  box.appendChild(h('div', { class: 'seg' }, ['National', 'Regional'].map(function (bt) {
+    return h('button', { type: 'button', class: S.brokerType === bt ? 'sel' : '', text: bt, onclick: function () {
+      if (S.brokerType !== bt) { S.brokerType = bt; S.brokerName = ''; } drawBroker(); refresh(); } });
+  })));
+  if (!S.brokerType) return;
+  var list = D.brokers[S.brokerType] || [];
+  if (!list.length) {
+    box.appendChild(h('div', { class: 'note warn', text: 'The ' + S.brokerType + ' broker list has not been set up yet. Please contact the proposal team.' }));
+    return;
+  }
+  box.appendChild(field(S.brokerType + ' Broker', selectInput('brokerName', list, 'Choose a broker…')));
+}
+
+/* ---------- Step 3: Associate info ---------- */
+function showStep3() {
+  if (!S.proposalDate) S.proposalDate = D.today;
+  var gem = D.gemLevels.length ? selectInput('gemLevel', D.gemLevels, 'Choose…') : textInput('gemLevel');
+  var msg = h('div', { id: 'findMsg' });
+  app([stepper(),
+    h('div', { class: 'panel' }, [
+      h('h2', { text: 'Your information' }),
+      h('p', { class: 'sub', text: 'This appears on the proposal. Used this before? Enter your Agreement Number and email, then tap "Fill in my info".' }),
+      h('div', { class: 'row2' }, [
+        field('Agreement Number', textInput('agreementNumber'), false, 'For internal records only. Not shown on the proposal.'),
+        field('Email Address', textInput('associateEmail', 'email', { autocomplete: 'email' }), false, 'Shown on the proposal. Your weekly proposal check-ins are sent here.')
+      ]),
+      h('div', { style: 'margin-top:10px' }, [h('button', { class: 'btn ghost small', type: 'button', id: 'findBtn', text: 'Fill in my info', onclick: findMe })]),
+      msg,
+      field('Your Name', textInput('associateName', 'text', { autocomplete: 'name' })),
+      h('div', { class: 'row2' }, [
+        field('Phone Number', textInput('associatePhone', 'tel', { autocomplete: 'tel' })),
+        field('Your State', selectInput('associateState', D.states, 'Choose a state…'))
+      ]),
+      h('div', { class: 'row2' }, [field('Gem Level', gem), field('Date of Proposal', textInput('proposalDate', 'date'))]),
+      field('Your Associate URL', textInput('associateUrl', 'text', { placeholder: 'e.g. yourname.wearelegalshield.com', autocomplete: 'url' }), true)
+    ]),
+    nav(function () { go(2); }, 'Review', function () { saveAssociate(); go(4); }, false)
+  ]);
+  refresh = function () {
+    var ok = ['agreementNumber', 'associateName', 'associatePhone', 'associateState', 'gemLevel', 'proposalDate']
+      .every(function (k) { return String(S[k] || '').trim(); }) && emailOk(S.associateEmail);
+    $('nextBtn').disabled = !ok;
+  };
+  refresh();
+}
+
+function findMe() {
+  var msg = $('findMsg');
+  if (!S.agreementNumber.trim() || !emailOk(S.associateEmail)) {
+    msg.innerHTML = ''; msg.appendChild(h('div', { class: 'note warn', text: 'Enter your Agreement Number and email first.' })); return;
+  }
+  $('findBtn').disabled = true; $('findBtn').textContent = 'Looking…';
+  call('lookupAssociate', [S.agreementNumber, S.associateEmail], function (r) {
+    if (r) { Object.keys(r).forEach(function (k) { if (r[k]) S[k] = r[k]; }); showStep3();
+      $('findMsg').appendChild(h('div', { class: 'note ok', text: 'Welcome back! Your details are filled in. Check they are still correct.' })); }
+    else { $('findBtn').disabled = false; $('findBtn').textContent = 'Fill in my info'; msg.innerHTML = '';
+      msg.appendChild(h('div', { class: 'note warn', text: 'No saved details found. Please fill in the fields below. They will be remembered next time.' })); }
+  });
+}
+
+/* ---------- Step 4: review ---------- */
+function request() {
+  var r = {}; Object.keys(S).forEach(function (k) { if (k !== 'step' && k !== 'plan') r[k] = S[k]; });
+  r.employeeCount = Number(S.employeeCount);
+  return r;
+}
+
+function showStep4() {
+  var t = typeById(S.typeId);
+  app([stepper(), h('div', { class: 'panel center', id: 'reviewBox' }, [h('div', { class: 'spinner' }), 'Checking pricing…'])]);
+  call('previewProposal', [request()], function (res) {
+    var rows = function (pairs) { return h('table', { class: 'sum' }, pairs.map(function (p) {
+      return h('tr', {}, [h('td', { text: p[0] }), h('td', { class: p[2] || '', text: p[1] })]); })); };
+    var edit = function (step) { return h('button', { class: 'linkbtn', type: 'button', text: 'Edit', onclick: function () { go(step); } }); };
+    var nodes = [stepper()];
+    if (!res.ok) {
+      nodes.push(h('div', { class: 'note err' }, [h('strong', { text: 'Please fix the following:' }),
+        h('ul', {}, res.errors.map(function (e) { return h('li', { text: e }); }))]));
+      nodes.push(nav(function () { go(3); }, 'Submit', function () {}, false));
+      app(nodes); return;
+    }
+    nodes.push(h('div', { class: 'panel' }, [h('div', { class: 'head-row' }, [h('h2', { text: 'Proposal' }), edit(1)]),
+      rows([['Format', S.format], ['Plan', t.plan], ['Coverage', t.option]])]));
+    nodes.push(h('div', { class: 'panel' }, [h('div', { class: 'head-row' }, [h('h2', { text: 'Company' }), edit(2)]),
+      rows([['Company', S.companyName], ['Headquarters', S.companyState], ['Employees', S.employeeCount + ' (' + res.tierLabel + ')'],
+            ['Broker', S.hasBroker ? S.brokerType + ' – ' + S.brokerName : 'None']]
+        .concat(S.approvalAttested ? [['Approval attestation', 'Confirmed']] : []))]));
+    nodes.push(h('div', { class: 'panel' }, [h('div', { class: 'head-row' }, [h('h2', { text: 'Your information' }), edit(3)]),
+      rows([['Name', S.associateName], ['Agreement #', S.agreementNumber], ['Email', S.associateEmail], ['Phone', S.associatePhone],
+            ['URL', S.associateUrl || '(none)'], ['Gem Level', S.gemLevel], ['Date of Proposal', usDate(S.proposalDate)]])]));
+    nodes.push(h('div', { class: 'panel' }, [h('h2', { text: 'Pricing on this proposal' }),
+      rows(res.prices.map(function (p) { return [p.product, p.price, 'r']; }))]));
+    nodes.push(h('div', { class: 'note warn emailcheck' }, [h('span', { class: 'ic', text: '!' }), h('div', {}, [
+      h('strong', { text: 'Please ensure your email address is correct and free from typos/errors.' }), h('br'),
+      'You entered: ', h('b', { text: S.associateEmail }), '. It appears on your proposal and is where your proposal updates are sent. ',
+      h('button', { class: 'linkbtn', type: 'button', text: 'Fix it', onclick: function () { go(3); } })])]));
+    nodes.push(nav(function () { go(3); }, 'Generate Proposal', submit, true));
+    app(nodes);
+  });
+}
+
+/* ---------- Submit & confirmation ---------- */
+function submit() {
+  S.step = 5; showStartOver(false);
+  app([h('div', { class: 'panel center' }, [h('div', { class: 'spinner' }), h('h2', { text: 'Creating your proposal…' }),
+    h('p', { class: 'sub', text: 'This takes about 30 seconds. Please keep this page open.' })])]);
+  call('submitProposal', [request()], function (res) {
+    showStartOver(true);
+    if (!res.ok) {
+      app([h('div', { class: 'note err' }, [h('strong', { text: 'The proposal was not created.' }),
+        h('ul', {}, res.errors.map(function (e) { return h('li', { text: e }); }))]),
+        h('div', { class: 'nav' }, [h('button', { class: 'btn ghost', type: 'button', text: 'Back to review', onclick: function () { go(4); } }), h('span')])]);
+      return;
+    }
+    app([h('div', { class: 'panel center' }, [
+      h('div', { class: 'big-ok', text: '\u2713' }), h('h1', { text: 'Your proposal is ready' }),
+      D.confirmationMessage ? h('p', { class: 'sub', text: D.confirmationMessage }) : null,
+      res.viewUrl ? pdfBox(res) : null,
+      mailCopy(res),
+      res.myLink ? h('p', { style: 'font-size:14px' }, [h('a', { href: res.myLink, target: '_blank', rel: 'noopener', style: 'color:var(--brand);font-weight:600',
+        text: 'See all my proposals and report results \u2197' })]) : null,
+      h('p', {}, ['Proposal ID: ', h('span', { class: 'pid', text: res.proposalId })]),
+      h('div', { class: 'nav', style: 'justify-content:center' }, [
+        h('button', { class: 'btn primary', type: 'button', text: 'Create another proposal', onclick: anotherProposal })])
+    ])]);
+  }, function (e) {
+    showStartOver(true);
+    app([h('div', { class: 'note err', text: 'We could not confirm the proposal was created (' + (e && e.message ? e.message : 'connection problem') +
+      '). Please check your My Proposals page before trying again.' })]);
+  });
+}
+
+/* Open / Download / Share buttons */
+function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+// The client message from Settings: [[text]] becomes the proposal link.
+function clientMessage(res) {
+  var ce = res.clientEmail || { subject: 'Proposal for ' + S.companyName, message: 'Your proposal is ready:\n\n[[Click Here to View Your Proposal]]' };
+  var url = res.shareUrl;
+  var html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1b1530">' +
+    esc(ce.message).replace(/\[\[([\s\S]+?)\]\]/g, function (m, t) {
+      return '<a href="' + esc(url) + '" style="color:#5e2ca5;font-weight:bold">' + t + '</a>';
+    }).replace(/\n/g, '<br>') + '</div>';
+  var text = ce.message.replace(/\[\[([\s\S]+?)\]\]/g, function (m, t) { return t + ':\n' + url; });
+  return { subject: ce.subject, html: html, text: text };
+}
+
+function pdfBox(res) {
+  var msg = clientMessage(res);
+  var box = h('div', { class: 'sharebox', style: 'display:none' });
+  var openShareBox = function () {
+    if (box.style.display === '') { box.style.display = 'none'; return; }
+    var mailto = 'mailto:?subject=' + encodeURIComponent(msg.subject) + '&body=' + encodeURIComponent(msg.text);
+    var sms = 'sms:?&body=' + encodeURIComponent(msg.subject + ': ' + res.shareUrl);
+    var status = h('span', { class: 'copied' });
+    var copyMsgBtn = h('button', { class: 'btn primary small', type: 'button', text: 'Copy email message', onclick: function () { copyRich(msg.html, msg.text, status); } });
+    var preview = h('div', { class: 'msgprev' }); preview.innerHTML = msg.html;
+    var input = h('input', { type: 'text', readonly: true, value: res.shareUrl, onclick: function (e) { e.target.select(); } });
+    var copyBtn = h('button', { class: 'btn ghost small', type: 'button', text: 'Copy', onclick: function () { copyText(res.shareUrl, input, copyBtn); } });
+    box.innerHTML = '';
+    box.appendChild(h('div', { class: 'lbl', text: 'Send it to your client' }));
+    box.appendChild(h('div', { class: 'hint', style: 'margin:0', text: 'Copy this message, then paste it into a new email from your own email account.' }));
+    box.appendChild(preview);
+    box.appendChild(h('div', {}, [copyMsgBtn, status]));
+    box.appendChild(h('div', { class: 'sep' }));
+    box.appendChild(h('div', { class: 'hint', style: 'margin:0 0 8px', text: 'Other ways to share:' }));
+    box.appendChild(h('div', { class: 'opts' }, [
+      h('a', { class: 'btn ghost small', href: mailto, target: '_blank', rel: 'noopener', text: 'Email it' }),
+      h('a', { class: 'btn ghost small', href: sms, target: '_blank', rel: 'noopener', text: 'Text it' }),
+      navigator.share ? h('button', { class: 'btn ghost small', type: 'button', text: 'More…', onclick: function () {
+        navigator.share({ title: msg.subject, text: msg.subject, url: res.shareUrl }).catch(function () {});
+      } }) : null
+    ]));
+    box.appendChild(h('div', { class: 'hint', style: 'margin:0 0 6px', text: 'Or copy just the link:' }));
+    box.appendChild(h('div', { class: 'copyrow' }, [input, copyBtn]));
+    box.style.display = '';
+  };
+  return h('div', { class: 'pdfbox' }, [
+    h('div', { class: 't', text: 'Your PDF' }),
+    h('p', { class: 'sub', text: 'Open it, download it, or share it with your client.' }),
+    h('div', { class: 'pdfbtns' }, [
+      h('a', { class: 'btn primary', href: res.viewUrl, target: '_blank', rel: 'noopener', text: 'Open' }),
+      h('a', { class: 'btn ghost', href: res.downloadUrl, target: '_blank', rel: 'noopener', text: 'Download' }),
+      h('button', { class: 'btn ghost', type: 'button', text: 'Share', onclick: openShareBox })
+    ]),
+    box
+  ]);
+}
+
+// Copies the formatted message (with a real link) so it pastes nicely into any email app.
+function copyRich(html, text, status) {
+  var done = function () { status.style.color = ''; status.textContent = '✓ Copied! Now paste it into a new email.'; };
+  var bad = function () { status.style.color = 'var(--err-ink)'; status.textContent = 'Copy did not work here. Please use Email it below.'; };
+  var tmp = h('div', { style: 'position:fixed;left:-9999px;top:0;background:#fff' }); tmp.innerHTML = html;
+  document.body.appendChild(tmp);
+  var ok = false;
+  try {
+    var range = document.createRange(); range.selectNodeContents(tmp);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    ok = document.execCommand('copy');
+    sel.removeAllRanges();
+  } catch (e) { ok = false; }
+  tmp.remove();
+  if (ok) return done();
+  try {
+    navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]).then(done, bad);
+  } catch (e) { bad(); }
+}
+
+function copyText(text, input, btn) {
+  var done = function () { btn.textContent = 'Copied!'; setTimeout(function () { btn.textContent = 'Copy'; }, 2000); };
+  var fallback = function () { input.focus(); input.select(); try { if (document.execCommand('copy')) return done(); } catch (e) {} btn.textContent = 'Press Ctrl+C'; };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+  else fallback();
+}
+
+/* "Email me a copy" */
+function mailCopy(res) {
+  var wrap = h('div', { class: 'mailcopy' });
+  if (res.emailed) { wrap.appendChild(h('span', { text: (res.viewUrl ? 'A copy is also on its way to ' : 'Your proposal is being emailed to ') + S.associateEmail + '. It can take a few minutes to arrive.' })); return wrap; }
+  var draw = function (state, msg) {
+    wrap.innerHTML = '';
+    if (state === 'sent') { wrap.appendChild(h('span', { class: 'ok', text: '\u2713 Sent to ' + S.associateEmail + '. It can take a few minutes to arrive.' })); return; }
+    var btn = h('button', { class: 'btn ghost small', type: 'button', text: state === 'sending' ? 'Sending\u2026' : 'Email me a copy', disabled: state === 'sending',
+      onclick: function () {
+        draw('sending');
+        call('emailProposalCopy', [res.proposalId, S.associateEmail], function (r) {
+          if (r && r.ok) draw('sent'); else draw('idle', (r && r.error) || 'The email could not be sent.');
+        }, function () { draw('idle', 'The email could not be sent. Please try again.'); });
+      } });
+    wrap.appendChild(btn);
+    wrap.appendChild(h('div', { style: 'margin-top:6px' }, [msg ? h('span', { class: 'bad', text: msg }) : 'Want it in your inbox too? We will send the PDF to ' + S.associateEmail + '.']));
+  };
+  draw('idle');
+  return wrap;
+}
+
+function anotherProposal() {
+  var keep = {}; ASSOC_FIELDS.forEach(function (k) { keep[k] = S[k]; });
+  S = blankState(); Object.keys(keep).forEach(function (k) { S[k] = keep[k]; });
+  go(1);
+}
+
+/* ---------- navigation ---------- */
+function go(step) {
+  S.step = step; refresh = function () {};
+  showStartOver(step > 0);
+  [null, showStep1, showStep2, showStep3, showStep4][step]();
+}
+
+function startOver() {
+  if (confirm('Start over? What you entered for this proposal will be cleared.')) { S = blankState(); loadSaved(); showHome(); }
+}
+$('homeBtn').addEventListener('click', startOver);
+$('homeBtn2').addEventListener('click', startOver);
+
+call('getPortalData', [], function (data) {
+  D = data; document.title = D.programName;
+  if (D.logo) { $('logo').src = D.logo; $('logo').style.display = ''; $('brand').style.display = 'none'; }
+  else { $('brand').textContent = D.programName; }
+  loadSaved(); showHome();
+}, function (e) {
+  app([h('div', { class: 'note err', text: 'The Proposal Generator could not load. Please refresh the page or try again later.' })]);
+});
+</script>
+</body>
+</html>
