@@ -364,7 +364,8 @@ function showStep2() {
   refresh = function () {
     drawEligibility();
     var tier = currentTier();
-    var brokerOk = S.hasBroker === false || (S.hasBroker === true && S.brokerType && S.brokerName);
+    var brokerOk = S.hasBroker === false || (S.hasBroker === true && S.brokerType && S.brokerName && !nationalBlocked());
+    drawNational();
     $('nextBtn').disabled = !(S.companyName.trim() && S.companyState && tier && (!tier.approval || S.approvalAttested) && brokerOk);
   };
   refresh();
@@ -424,6 +425,33 @@ function drawBroker() {
     return;
   }
   box.appendChild(field(S.brokerType + ' Broker', selectInput('brokerName', list, 'Choose a broker…')));
+  box.appendChild(h('div', { id: 'natBox' }));
+  drawNational();
+}
+
+/* ---------- National Broker rule (400+ employees) ---------- */
+function nationalBlocked() {
+  var n = count();
+  return S.hasBroker === true && S.brokerType === 'National' && n !== null && n >= (Number(D.nationalMin) || 400);
+}
+function drawNational() {
+  var box = $('natBox'); if (!box) return;
+  box.innerHTML = '';
+  if (!nationalBlocked()) return;
+  var t = typeById(S.typeId), to = D.nationalEmail || 'proposals@pplsi.com';
+  var info = { company: S.companyName, employees: S.employeeCount, broker: S.brokerName, plan: t ? t.plan + ' – ' + t.option : '',
+               associate: S.associateName, agreement: S.agreementNumber, email: S.associateEmail };
+  var body = 'Group Name: ' + info.company + '\nEmployee Count: ' + info.employees + '\nBroker Name: ' + (info.broker || '') +
+    '\nHeadquarters State: ' + S.companyState + '\nLegal and/or IDShield needed: ' + info.plan +
+    '\n\nReferring Associate: ' + (info.associate || '') + (info.agreement ? ' (Agreement #' + info.agreement + ')' : '');
+  var href = 'mailto:' + to + '?subject=' + encodeURIComponent('National Broker Referral – ' + (info.company || 'New group')) +
+             '&body=' + encodeURIComponent(body);
+  var paras = String(D.nationalMessage || '').split(/\n\s*\n/).map(function (p, i) {
+    return h('p', { style: 'margin:' + (i ? '10px' : '0') + ' 0 0', text: p });
+  });
+  paras.push(h('div', { style: 'margin-top:14px' }, [h('a', { class: 'btn primary small', href: href, target: '_blank', rel: 'noopener',
+    text: 'Email the National Broker Team', onclick: function () { call('logNationalReferral', [info], function () {}, function () {}); } })]));
+  box.appendChild(h('div', { class: 'note warn' }, paras));
 }
 
 /* ---------- Step 3: Associate info ---------- */
