@@ -439,18 +439,45 @@ function drawNational() {
   box.innerHTML = '';
   if (!nationalBlocked()) return;
   var t = typeById(S.typeId), to = D.nationalEmail || 'proposals@pplsi.com';
-  var info = { company: S.companyName, employees: S.employeeCount, broker: S.brokerName, plan: t ? t.plan + ' – ' + t.option : '',
+  var info = { company: S.companyName, employees: S.employeeCount, broker: S.brokerName, plan: S.natNeed || '',
                associate: S.associateName, agreement: S.agreementNumber, email: S.associateEmail };
-  var body = 'Group Name: ' + info.company + '\nEmployee Count: ' + info.employees + '\nBroker Name: ' + (info.broker || '') +
-    '\nHeadquarters State: ' + S.companyState + '\nLegal and/or IDShield needed: ' + info.plan +
-    '\n\nReferring Associate: ' + (info.associate || '') + (info.agreement ? ' (Agreement #' + info.agreement + ')' : '');
-  var href = 'mailto:' + to + '?subject=' + encodeURIComponent('National Broker Referral – ' + (info.company || 'New group')) +
+  var who = (info.associate || '[Your Name]') + ' (Agreement #' + (info.agreement || '[Your Agreement Number]') + ')';
+  var body = 'Hello National Broker team. I have a group opportunity with 400+ employees that utilizes a National Broker. ' +
+    'Per guidelines, I am requesting a National Plan proposal for referral.\n\n' +
+    'I understand that the National Sales team is responsible for leading all National Plan proposal efforts.\n\n' +
+    'Here are the details to help facilitate the proposal request:\n\n' +
+    'Referring Associate: ' + who +
+    '\nGroup Name: ' + (info.company || '') +
+    '\nEmployee Count: ' + (info.employees || '') +
+    '\nBroker Name: ' + (info.broker || '') +
+    '\nHeadquarters State: ' + (S.companyState || '') +
+    '\nLegal and/or IDShield needed: ' + info.plan;
+  var href = 'mailto:' + to + '?subject=' + encodeURIComponent('National Plan Proposal Requested for Referral - ' + (info.company || 'New group')) +
              '&body=' + encodeURIComponent(body);
   var paras = String(D.nationalMessage || '').split(/\n\s*\n/).map(function (p, i) {
     return h('p', { style: 'margin:' + (i ? '10px' : '0') + ' 0 0', text: p });
   });
-  paras.push(h('div', { style: 'margin-top:14px' }, [h('a', { class: 'btn primary small', href: href, target: '_blank', rel: 'noopener',
-    text: 'Email the National Broker Team', onclick: function () { call('logNationalReferral', [info], function () {}, function () {}); } })]));
+  var needs = ['Legal only', 'IDShield only', 'Both Legal and IDShield'];
+  paras.push(h('p', { style: 'margin:14px 0 6px', text: 'Which coverage does this group need?' }));
+  paras.push(h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, needs.map(function (n) {
+    return h('button', { type: 'button', class: 'btn small' + (S.natNeed === n ? ' primary' : ''), text: n,
+      onclick: function () { S.natNeed = n; drawNational(); } });
+  })));
+  paras.push(h('p', { style: 'margin:14px 0 6px', text: 'Your name and Agreement Number:' }));
+  paras.push(h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, [
+    h('input', { type: 'text', placeholder: 'Your full name', value: S.associateName || '', style: 'flex:1;min-width:160px',
+      oninput: function (e) { S.associateName = e.target.value; } }),
+    h('input', { type: 'text', placeholder: 'Agreement Number', value: S.agreementNumber || '', style: 'flex:1;min-width:140px',
+      oninput: function (e) { S.agreementNumber = e.target.value; } })]));
+  paras.push(h('div', { style: 'margin-top:14px' }, [S.natNeed
+    ? h('a', { class: 'btn primary small', href: href, target: '_blank', rel: 'noopener', text: 'Email the National Broker Team',
+        onclick: function () {
+          info.associate = S.associateName.trim(); info.agreement = S.agreementNumber.trim();
+          var who2 = (info.associate || '[Your Name]') + ' (Agreement #' + (info.agreement || '[Your Agreement Number]') + ')';
+          this.href = href.replace(encodeURIComponent(who), encodeURIComponent(who2));
+          call('logNationalReferral', [info], function () {}, function () {});
+        } })
+    : h('span', { class: 'btn primary small', style: 'opacity:.45;cursor:not-allowed', text: 'Email the National Broker Team' })]));
   box.appendChild(h('div', { class: 'note warn' }, paras));
 }
 
